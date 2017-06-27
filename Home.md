@@ -1,5 +1,8 @@
 # 正誤表
 
+**作業中です**
+
+
 読者の方から、メールやGithub Issueを介してコードの不具合の報告を受けました。
 ここでは、指摘された不具合についての訂正と解説をします。
 
@@ -13,7 +16,7 @@
 
 ### 問題の所在
 
-7.3章「クロージャで不変なデータ構造を作る」のリスト7.32「カリー化された不変なオブジェクト型のテスト」(220頁)では、不変なオブジェクトを初期化する際にobject.empty()を渡しています。
+7.3章「クロージャで不変なデータ構造を作る」のリスト7.32「カリー化された不変なオブジェクト型のテスト」(220頁)では、不変なオブジェクトを初期化する際に`object.empty()`を渡しています。
 
 ```js
 var obj = object.set("C3PO", "Star Wars")(object.empty());
@@ -84,7 +87,7 @@ if("C3PO" === "鉄腕アトム") {
 
 ### 解決策
 
-この問題を解決するには、不変なオブジェクトを初期化する際にobject.empty()ではなく、**object.emptyを渡す**のが正解です。
+この問題を解決するには、不変なオブジェクトを初期化する際に`object.empty()`ではなく、**object.emptyを渡す**のが正解です。
 
 ```js
 // object.setの場合
@@ -127,24 +130,24 @@ var object = {  // objectモジュール
 // 以下、省略
 ```
 
-objectのset関数は、`(STRING,Any) => FUN[STRING => Any] => STRING => Any`の型を持つことになります。
-同様にしてobjectのget関数は、 `(STRING) => FUN[STRING => Any] => Any` の型を持ちます。
+`object.set`関数は、`(STRING,Any) => FUN[STRING => Any] => STRING => Any`の型を持つことになります。
+同様にして`object.get`関数は、 `(STRING) => FUN[STRING => Any] => Any` の型を持ちます。
 なお、Anyは全ての型の基底型を表現するものとします。
 
-さて問題となっているコードは、以下のように、object.set関数を用いて不変なオブジェクト型を構築しようとしています。
+さて問題となっているコードは、以下のように、`object.set`関数を用いて不変なオブジェクト型を構築しようとしています。
 
 
 ```js
 var obj = object.set("C3PO", "Star Wars")(???);
 ```
 
-ここでobjectset関数の第1引数の(STRING,Any)には`("C3PO", "Star Wars")`が渡されています。
+ここで`object.set`関数の第1引数の`(STRING,Any)`には`("C3PO", "Star Wars")`が渡されています。
 これは問題ありません。
 ところ第2引数には`FUN[STRING => Any]`の型をもつ関数を実引数として渡さなければならないのに、実引数として渡されているのは`object.empty()`です。
 `object.empty()`はnullという値なので、本来渡すべき`FUN[STRING => Any]`という型と合致しません。
 
-結局、正しく `FUN[STRING => Any]` の関数を渡すには、???はobject.empty()ではなく、object.emptyでなければならないのです。
-さらにこれを明示的に表現するには object.empty関数の定義を以下のようにしたほうがより正確です。
+結局、正しく `FUN[STRING => Any]` の関数を渡すには、???は`object.empty()`ではなく、`object.empty`でなければならないのです。
+さらにこれを明示的に表現するには `object.empty`関数の定義を以下のようにしたほうがより正確です。
 
 ```js
 // empty:: FUN[STRING => Any]
@@ -157,61 +160,60 @@ empty: (key) => {
 
 ```js
 var object = {  // objectモジュール
-	// empty:: STRING => Any
-	empty: (key) => {
-		return null;
-	},
-	// set:: (STRING,Any) => FUN[STRING => Any] => STRING => Any
-	set: (key, value) => {
-		return (obj) => {
-			return (queryKey) => {
-				if(key === queryKey) {
-					return value;
-				} else {
-					return object.get(queryKey)(obj);
-				}
-			};
-		};
-	},
-	// get:: (STRING) => FUN[STRING => Any] => Any
-	get: (key) => {
-		return (obj) => {
-				return obj(key);
-			};
-		}
-	};
+   // empty:: STRING => Any
+   empty: (key) => {
+     return null;
+   },
+   // set:: (STRING,Any) => FUN[STRING => Any] => STRING => Any
+   set: (key, value) => {
+     return (obj) => {
+       return (queryKey) => {
+         if(key === queryKey) {
+           return value;
+         } else {
+           return object.get(queryKey)(obj);
+         }
+       };
+     };
+   },
+   // get:: (STRING) => FUN[STRING => Any] => Any
+   get: (key) => {
+     return (obj) => {
+         return obj(key);
+       };
+     }
+   };
 
-	// **リスト7.32** カリー化された不変なオブジェクト型のテスト
-	var robots = compose( // object.setを合成する
-		object.set("C3PO", "Star Wars"), 
-		object.set("HAL9000","2001: a space odessay") 
-	)(object.empty);
-	// )(object.empty());
+   // **リスト7.32** カリー化された不変なオブジェクト型のテスト
+   var robots = compose( // object.setを合成する
+     object.set("C3PO", "Star Wars"), 
+     object.set("HAL9000","2001: a space odessay") 
+   )(object.empty);
+   // )(object.empty());
 
-	expect(
-		object.get("HAL9000")(robots)
-	).to.eql(
-		"2001: a space odessay"
-	);
-	expect(
-		object.get("C3PO")(robots)
-	).to.eql(
-		"Star Wars"
-	);
-	// 該当するデータがなければ、nullが返る
-	expect(
-		object.get("鉄腕アトム")(robots)
-	).to.eql(
-		null
-  );
+   expect(
+     object.get("HAL9000")(robots)
+   ).to.eql(
+     "2001: a space odessay"
+   );
+   expect(
+     object.get("C3PO")(robots)
+   ).to.eql(
+     "Star Wars"
+   );
+   // 該当するデータがなければ、nullが返る
+   expect(
+     object.get("鉄腕アトム")(robots)
+   ).to.eql(
+     null
+   );
 }
 ```
 
-今回の不具合で得られた教訓は、
+今回の不具合から以下の教訓が得られました。
 
 * 型の整合性をきちんと確認する
 * 単体テストでいろいろなケース(特にコーナーケース)を網羅する
-
 
 
 ## 「IOモナドで副作用を閉じこめる」におけるIOモナドの定義
@@ -222,10 +224,10 @@ var object = {  // objectモジュール
 
 ### 問題の所在
 
-以下のように'a'を出力するIOアクションと'b'を出力するIOアクションをIO.flatMapで合成してみます。
+'a'を出力するIOアクションと'b'を出力するIOアクションをIO.flatMapで合成してみます。
 本来ならばIOアクションを合成したものはIOアクションであり、それは`IO.run`関数で実行するまではただの副作用の手順にすぎないはずです。
-ところが以下のコードでは`IO.run(ab)`の実行前、つまりIOアクションabが定義された時点ですでに`ab`が表示されてしまっています。
-本来ならば副作用を伴なうIOアクションは、`IO.run` によってIOモナドから値を取り出すまで実行が遅延されなければなりません。
+`IO.run` によってIOモナドから値を取り出されてはじめて、副作用が実行されなければなりません。
+ところが以下のコードでわかるように、`IO.run(ab)`の実行前(つまりIOアクションabが定義された時点)ですでに`ab`が表示されてしまっているのです。
 
 ```js
 var ab = IO.flatMap(IO.putChar('a'))((_) =>
@@ -240,13 +242,10 @@ undefined   // 本来はこの時点で表示されるべきなのに、IO.run�
 
 書籍に掲載したIOモナドの定義には、副作用の実行タイミングに問題があるのです。
 
-`IO.flatMap(instanceA)(actionAB)`としたとき、書籍のIO.flatMap関数の定義では、`actionAB(IO.run(instanceA))`が実行されてしまいます。
-この定義では、`IO.flatMap(instanceA)(actionAB)`の結果は`actionAB(IO.run(instanceA))`の評価結果になります。
-JavaScriptは実引数を正格評価するため`IO.run(instanceA)`が評価されて、この時点で副作用が発生してしまうのです。
 
 ### 解決策
 
-この定義の問題は、実行のタイミングが早すぎることでした。
+問題の本質は、IOアクションを実行するタイミングが早すぎることでした。
 そこで`IO.flatMap`関数と`IO.putChar`関数の定義を振り返ってみます。
 
 `IO.flatMap`関数は、リスト7.99「外界を明示しないIOモナドの定義」(284頁)で以下のように定義されています。
@@ -270,6 +269,10 @@ putChar: (character) => {
 },
 ```
 
+この定義では、`IO.flatMap(instanceA)(actionAB)`の結果は`actionAB(IO.run(instanceA))`の評価結果になります。
+JavaScriptは実引数を正格評価するため、`IO.run(instanceA)`が評価されて、この時点で副作用が発生してしまうのです。
+
+`IO.flatMap(instanceA)(actionAB)`としたとき、書籍のIO.flatMap関数の定義では、`actionAB(IO.run(instanceA))`が実行されてしまいます。
 
 
 書籍にも説明したとおり、高階関数を活用することで実行のタイミングを遅らせることができます。
