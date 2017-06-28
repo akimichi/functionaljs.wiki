@@ -215,7 +215,7 @@ var object = {  // objectモジュール
 
 ## 問題-02 「IOモナドで副作用を閉じこめる」におけるIOモナドの定義
 
-この問題は、[Issue #1](https://github.com/akimichi/functionaljs/issues/1) で取りあげられています。
+この問題は[Issue #1](https://github.com/akimichi/functionaljs/issues/1) で取りあげられ、書籍では284頁から286頁に関係します。
 解決策は、[tanagumoさん](https://github.com/tanagumo)に提供していただきました。
 
 
