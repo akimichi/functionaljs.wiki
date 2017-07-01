@@ -251,9 +251,13 @@ flatMap : (instanceA) => {
 },
 ```
 
-さらに`IO.putChar`関数は、リスト7.101(286頁)にて次のように定義されています。
+この定義では、`IO.flatMap(instanceA)(actionAB)`の結果は`actionAB(IO.run(instanceA))`の評価結果になります。
+JavaScriptは実引数を正格評価するため、`IO.run(instanceA)`が評価されて、この時点で副作用が発生してしまうのです。
+
+また、`IO.putChar`関数は、リスト7.101(286頁)にて次のように定義されています。
 
 ```js
+/* putChar:: CHAR => IO[Unit] */
 putChar: (character) => {
   /* 1文字だけ画面に出力する */
   process.stdout.write(character); 
@@ -261,13 +265,12 @@ putChar: (character) => {
 },
 ```
 
-この定義では、`IO.flatMap(instanceA)(actionAB)`の結果は`actionAB(IO.run(instanceA))`の評価結果になります。
-JavaScriptは実引数を正格評価するため、`IO.run(instanceA)`が評価されて、この時点で副作用が発生してしまうのです。
-
+`IO[Unit]`の型は`T => IO[T]`のため、上記の`putChar`の定義は型レベルでは`CHAR => IO[Unit]`となっています。
+しかし、上記の実装では`putChar`を文字に適用した時点で`process.stdout.write(character)`が実行されてしまいます。
 
 ### 解決策
 
-問題の本質は、IOアクションを実行するタイミングが早すぎることでした。
+問題の本質は、`flatMap`、`putChar`共にIOアクションを実行するタイミングが早すぎることでした。
 書籍にも説明したとおり、高階関数を活用することで実行のタイミングを遅らせることができます。
 そこで、無名関数を利用してIO.flatMap関数を以下のように定義しなおしてみます。
 
@@ -282,9 +285,20 @@ flatMap : (instanceA) => {
 },
 ```
 
-この定義では`IO.flatMap(instanceA)(actionAB)`としたとき、書籍のIO.flatMap関数の定義では、`(_) => {...}`の無名関数の中身はまだ実行されません。
+この定義では`IO.flatMap(instanceA)(actionAB)`としたとき、`(_) => {...}`の無名関数の中身はまだ実行されません。
 そして`IO.run(actionAB(IO.run(instanceA)))`としてIOアクションを実行すると初めて、この無名関数が評価されることになります。
-`IO.putChar`関数も同様に訂正されなければなりません。
+
+`IO.putChar`関数も同様に下記の通り訂正する必要があります。
+
+```js
+// putChar :: CHAR => IO[Unit]
+putChar: (character) => {
+  return (_) => {
+    process.stdout.write(character);
+    return null;
+  };
+},
+```
 
 最後に、上記の要請を満たすIOモナドの定義(必要箇所のみ)を下記に掲載します。
 
