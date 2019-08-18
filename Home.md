@@ -337,3 +337,50 @@ var IO = {
 * 型は実行の順番までは保証しない
 * 副作用は実行の順番が重要である
 
+### WSL(Window Subsystem for Linux)を使って、MS-Windows10上で単体テストを実行する
+
+読者の方から、「Windows環境でgithubレポジトリのテストが実行できない」との指摘を受けました。
+書籍が執筆された2016年から数年の歳月が経過しているため、書籍に記された方法は陳腐化したものと思われます。
+そこで、ここではWSLを使ってWindows10上で単体テストを実行する手順をあらためて紹介します。
+なお、WSL環境のインストールについては詳しく解説することを避けます。
+随時紹介されているリンク先の情報を参照してください。
+
+まずは、下記サイト等を参考にWindows10上にWSLをインストールしてください。
+WSL上のlinuxディストリビューションは、ubuntu 16.04 を推奨します。
+
+- [Windows 10でLinuxプログラムを利用可能にするWSLをインストールする（バージョン1803以降対応版）](https://www.atmarkit.co.jp/ait/articles/1608/08/news039.html)
+- [Windows Subsystem for Linuxをインストールしてみよう！](https://qiita.com/Aruneko/items/c79810b0b015bebf30bb)
+- [WSL : Windows で Ubuntu環境 を実行する](http://my-web-site.iobb.net/~yuki/2018-03/soft-tool/wsl-ubuntu/)
+
+Ubuntu上での日本語環境のインストールには、下記サイトを参考にしてください。
+
+- [WSLのUbuntu環境を日本語化する](https://www.atmarkit.co.jp/ait/articles/1806/28/news043.html)
+
+次にWSL上のUbuntu16.04 を起動します。
+起動後のコンソール上で、下記コマンドを実行します。
+
+~~~
+# nvmをインストール
+$ curl -o- https://raw.githubusercontent.com/creationix/nvm/v0.31.1/install.sh | bash
+$ source ~/.bashrc
+# 書籍執筆時のnode.jsのバージョン 0.12.0をインストールする
+$ nvm install v0.12.0
+
+# github上の functionaljsレポジトリーをクローンする 
+$ git clone https://github.com/akimichi/functionaljs.git
+$ cd functionaljs
+$ nvm use
+$ npm install -g mocha@1.21.5
+$ npm install -g gulp@3.9.1
+$ npm install
+~~~
+
+以上でテスト環境のインストールはすべて完了です。
+functionaljsのディレクトリにて、下記コマンドを実行すると書籍の単体テストが実行されます。
+
+~~~
+mocha --harmony
+~~~
+
+ところで、書籍で紹介していたもうひとつの方法である gulp js-test は失敗します。
+
