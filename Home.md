@@ -436,7 +436,7 @@ module.exports = machine;
 外部に公開された machine関数は、以下のようにして、node.jsの対話的コンソールから呼び出して利用します。
 
 ```js
-$ functionaljs
+$ cd functionaljs
 $ node --harmony
 
 > var machine = require("./lib/turing.js")
