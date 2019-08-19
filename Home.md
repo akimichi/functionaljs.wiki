@@ -388,4 +388,80 @@ functionaljsのディレクトリに移動して、下記コマンドを実行�
 $ mocha --harmony
 ~~~
 
+## 問題-04 第1章2節「命令型モデル」で掲載されたチューリング機械のコードを実行する方法
+
+### 問題の所在
+
+「第1章2節に掲載されているチューリング機械のコードを実行する方法を知りたい」という要望がありました。
+チューリング機械のコードは、[リスト1.1](http://akimichi.github.io/functionaljs/chap01.spec.html#section-8)に掲載されています。
+ところが、このコードは単体テストに埋め込まれていて、それだけで独立して実行することはできません。
+
+### 解決法
+
+チューリング機械のコードを独立して実行できるように、lib/turing.js を作成しました。
+このコードの特徴は、node.jsのモジュール化機構 module.exports を利用している点です。
+module.exports で公開された関数やオブジェクトは、外部のファイルやコンソール上で require関数を用いて呼び出すことが可能になります。
+
+```js
+"use strict";
+
+var machine = (program,tape,initState, endState) => {
+  var position = 0; /* ヘッドの位置 */
+  var state = initState; /* 機械の状態 */
+  var currentInstruction = undefined; /* 実行する命令 */
+
+  /* 以下のwhileループにて、現在の状態stateが最終状態endStateに到達するまで命令を繰り返す */
+  while(state != endState) {
+    var cell = tape[String(position)];
+    if (cell) {
+      currentInstruction = program[state][cell];
+    } else {
+      currentInstruction = program[state].B;
+    }
+    if (!currentInstruction) {
+      return false;
+    } else {
+      tape[String(position)] = currentInstruction.write; /* テープに印字する */
+      position += currentInstruction.move; /* ヘッドを動かす */
+      state = currentInstruction.next; /* 次の状態に移る */
+    }
+  }
+  return tape;
+};
+
+// module.exports を利用して、machine関数をモジュールとして外部に公開する
+module.exports = machine;
+```
+
+外部に公開された machine関数は、以下のようにして、node.jsの対話的コンソールから呼び出して利用します。
+
+```js
+$ functionaljs
+$ node --harmony
+
+> var machine = require("./lib/turing.js")
+undefined
+
+> var tape = { '0':'1', '1':'0' };
+undefined
+
+> var program = {
+          'q0': {"1": {"write": "1", "move": 1, "next": 'q0'},
+                 "0": {"write": "0", "move": 1, "next": 'q0'},
+                 "B": {"write": "B", "move": -1, "next": 'q1'}},
+          'q1': {"1": {"write": "0", "move": -1, "next": 'q1'},
+                 "0": {"write": "1", "move": -1, "next": 'q2'},
+                 "B": {"write": "1", "move": -1, "next": 'q3'}},
+          'q2': {"1": {"write": "1", "move": -1, "next": 'q2'},
+                 "0": {"write": "0", "move": -1, "next": 'q2'},
+                 "B": {"write": "B", "move": 1, "next": 'q4'}},
+          'q3': {"1": {"write": "1", "move": 1, "next": 'q4'},
+                 "0": {"write": "0", "move": 1, "next": 'q4'},
+                 "B": {"write": "B", "move": 1, "next": 'q4'}}
+        };
+undefined
+
+> machine(program, tape, 'q0', 'q4') 
+{ '0': '1', '1': '1', '2': 'B', '-1': 'B', }
+```
 
